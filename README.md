@@ -45,10 +45,26 @@ Against a Merchant Studio API on your own machine, which uses port 3000 itself, 
 To see products, the merchant needs a storefront key (Store page), products with prices in the chosen store group
 and country, and a finished catalog build.
 
+## The Catalog API contract
+
+- `catalog-api/openapi.json` is a copy of the Catalog API's OpenAPI file (`<CATALOG_URL>/catalog/v1/openapi.json`).
+  It says what each field means. Read it as a reference at `<CATALOG_URL>/catalog/v1/docs`.
+- `src/lib/catalog-openapi.ts` holds the types generated from the copy (by `openapi-typescript`); `src/lib/catalog.ts`
+  exports them under short names. Replies are not checked at run time, so a field the API adds passes through.
+- An option `role` the storefront doesn't know (see `knownOptionRoles`) reaches the pages as null.
+- To update the copy and the types: `pnpm catalog:fetch` (reads `CATALOG_URL` from `.env.local`), then
+  `pnpm typecheck` shows what a changed field breaks. Never edit either file by hand.
+- CI checks that the types match the copy and, when the repo has a `CATALOG_URL` variable, that the copy matches what
+  the API serves (`pnpm catalog:check`).
+
 ## Checks
 
 ```
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm catalog:check   # the copy of the contract matches the API at CATALOG_URL
 ```
 
 CI runs the same on every pull request.
+
+For Merchant Studio developers: how the contract is made and changed is in `docs/catalog-api.md` in the
+merchant-studio repo.

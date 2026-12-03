@@ -24,6 +24,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      # The committed types match the committed copy of the Catalog API contract.
+      - run: pnpm catalog:types && git diff --exit-code -- src/lib/catalog-openapi.ts
+      # The copy matches what the Catalog API serves. Skipped where the repo has no CATALOG_URL variable.
+      - if: vars.CATALOG_URL != ''
+        run: pnpm catalog:check
+        env:
+          CATALOG_URL: ${{ vars.CATALOG_URL }}
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

@@ -1,0 +1,1543 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Catalog API",
+    "version": "1",
+    "description": "The public, read-only Catalog API a storefront reads products and collections from.\n\n- **Key:** send the merchant's storefront key in the `x-storefront-key` header on every request. It is not a\n  secret: it may sit in browser code, and only reads published content.\n- **CORS:** any origin may call the API.\n- **Caching:** answers are cached by browsers for a minute and by the CDN for up to a day, cleared when the merchant changes\n  what they show.\n- **Prices** are integers in minor units of the market's currency: 4990 is 49.90.\n- **Methods:** only GET, HEAD and OPTIONS. Any other method is refused.\n- **New fields** may be added to any reply: ignore the ones you don't know."
+  },
+  "servers": [
+    {
+      "url": "/catalog/v1/{merchantId}",
+      "description": "This host.",
+      "variables": {
+        "merchantId": {
+          "default": "your-merchant-id",
+          "description": "Your merchant id, a UUID in lower case."
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "storefrontKey": []
+    }
+  ],
+  "paths": {
+    "/products": {
+      "get": {
+        "operationId": "listProducts",
+        "summary": "List products",
+        "description": "Listed products in the market and locale, newest first, or in the order of `collection`.",
+        "parameters": [
+          {
+            "name": "storeGroupId",
+            "in": "query",
+            "required": true,
+            "description": "The store group of the market, as set on the Store setup page.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,50}$"
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": true,
+            "description": "The country of the market, ISO 3166-1 alpha-2 in upper case, such as \"SE\".",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "description": "The locale of the texts, one the shop has, such as \"sv\". Texts with no translation come in the primary language.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The `next` of the page before, for the next page. Leave out for the first page.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "description": "Only products in this collection, in its order (see its `kind`). 404 when there is none.",
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Only products in this category of the Shopify product taxonomy, such as \"aa-1-13\".",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,100}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many to answer per page.",
+            "schema": {
+              "default": 24,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Browsers may keep the answer a minute.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductListReply"
+                },
+                "example": {
+                  "products": [
+                    {
+                      "id": "0193a1b2-7c4d-7e8f-9a0b-4c2d3e4f5a6b",
+                      "handle": "linen-shirt",
+                      "title": "Linen Shirt",
+                      "vendor": "Bink",
+                      "productType": "Shirt",
+                      "image": {
+                        "id": "0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b",
+                        "width": 2000,
+                        "height": 2500,
+                        "alt": "A linen shirt in white, seen from the front",
+                        "widths": [
+                          320,
+                          640,
+                          1280
+                        ],
+                        "urls": {
+                          "320": "https://shop.example.com/media/0193a1b2-7c4d-7e8f-9a0b-0c2d3e4f5a6b/0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b/320.webp",
+                          "640": "https://shop.example.com/media/0193a1b2-7c4d-7e8f-9a0b-0c2d3e4f5a6b/0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b/640.webp",
+                          "1280": "https://shop.example.com/media/0193a1b2-7c4d-7e8f-9a0b-0c2d3e4f5a6b/0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b/1280.webp"
+                        }
+                      },
+                      "price": {
+                        "currency": "SEK",
+                        "min": 49900,
+                        "max": 49900,
+                        "compareAtMax": 69900
+                      },
+                      "inStock": true
+                    }
+                  ],
+                  "next": "0193a1b2-7c4d-7e8f-9a0b-4c2d3e4f5a6b"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "When `collection` names no collection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogError"
+                },
+                "example": {
+                  "error": "Not found"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/products/{handle}": {
+      "get": {
+        "operationId": "getProduct",
+        "summary": "Get a product",
+        "description": "One product by handle, listed or unlisted, in the market and locale.",
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "The product handle, such as linen-shirt.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "storeGroupId",
+            "in": "query",
+            "required": true,
+            "description": "The store group of the market, as set on the Store setup page.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,50}$"
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": true,
+            "description": "The country of the market, ISO 3166-1 alpha-2 in upper case, such as \"SE\".",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "description": "The locale of the texts, one the shop has, such as \"sv\". Texts with no translation come in the primary language.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Browsers may keep the answer a minute.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReply"
+                },
+                "example": {
+                  "product": {
+                    "format": 1,
+                    "id": "0193a1b2-7c4d-7e8f-9a0b-4c2d3e4f5a6b",
+                    "handle": "linen-shirt",
+                    "listed": true,
+                    "locale": "en",
+                    "market": {
+                      "storeGroupId": "nordics",
+                      "countryCode": "SE",
+                      "currency": "SEK",
+                      "taxIncluded": true
+                    },
+                    "title": "Linen Shirt",
+                    "descriptionHtml": "<p>A light shirt in washed linen.</p>",
+                    "seoTitle": null,
+                    "seoDescription": null,
+                    "availabilityText": null,
+                    "vendor": "Bink",
+                    "productType": "Shirt",
+                    "tags": [
+                      "summer",
+                      "linen"
+                    ],
+                    "condition": "new",
+                    "availableAt": null,
+                    "preorderUntil": null,
+                    "safetyInfo": null,
+                    "category": {
+                      "id": "aa-1-13",
+                      "name": "Shirts & Tops"
+                    },
+                    "options": [
+                      {
+                        "name": "Size",
+                        "role": "size",
+                        "values": [
+                          {
+                            "value": "M",
+                            "label": "M",
+                            "swatchHex": null,
+                            "swatchImageId": null
+                          },
+                          {
+                            "value": "L",
+                            "label": "L",
+                            "swatchHex": null,
+                            "swatchImageId": null
+                          }
+                        ]
+                      }
+                    ],
+                    "images": [
+                      {
+                        "id": "0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b",
+                        "width": 2000,
+                        "height": 2500,
+                        "alt": "A linen shirt in white, seen from the front",
+                        "widths": [
+                          320,
+                          640,
+                          1280
+                        ],
+                        "urls": {
+                          "320": "https://shop.example.com/media/0193a1b2-7c4d-7e8f-9a0b-0c2d3e4f5a6b/0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b/320.webp",
+                          "640": "https://shop.example.com/media/0193a1b2-7c4d-7e8f-9a0b-0c2d3e4f5a6b/0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b/640.webp",
+                          "1280": "https://shop.example.com/media/0193a1b2-7c4d-7e8f-9a0b-0c2d3e4f5a6b/0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b/1280.webp"
+                        }
+                      }
+                    ],
+                    "variants": [
+                      {
+                        "id": "0193a1b2-7c4d-7e8f-9a0b-5c2d3e4f5a6b",
+                        "position": 1,
+                        "options": [
+                          "M"
+                        ],
+                        "sku": "LINEN-M",
+                        "barcode": "7350000000017",
+                        "imageId": "0193a1b2-7c4d-7e8f-9a0b-1c2d3e4f5a6b",
+                        "price": {
+                          "amount": 49900,
+                          "compareAt": 69900,
+                          "reference": 59900
+                        },
+                        "inStock": true,
+                        "fields": {}
+                      },
+                      {
+                        "id": "0193a1b2-7c4d-7e8f-9a0b-6c2d3e4f5a6b",
+                        "position": 2,
+                        "options": [
+                          "L"
+                        ],
+                        "sku": "LINEN-L",
+                        "barcode": null,
+                        "imageId": null,
+                        "price": {
+                          "amount": 49900,
+                          "compareAt": 69900,
+                          "reference": 59900
+                        },
+                        "inStock": false,
+                        "fields": {}
+                      }
+                    ],
+                    "collections": [
+                      {
+                        "id": "0193a1b2-7c4d-7e8f-9a0b-3c2d3e4f5a6b",
+                        "handle": "summer-sale"
+                      }
+                    ],
+                    "fields": {
+                      "care.washing": "Wash at 40 °C"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "When no active or unlisted product has the handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogError"
+                },
+                "example": {
+                  "error": "Not found"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/collections": {
+      "get": {
+        "operationId": "listCollections",
+        "summary": "List collections",
+        "description": "Collections, newest first.",
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "description": "The locale of the texts, one the shop has, such as \"sv\". Texts with no translation come in the primary language.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The `next` of the page before, for the next page. Leave out for the first page.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many to answer per page.",
+            "schema": {
+              "default": 24,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Browsers may keep the answer a minute.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionListReply"
+                },
+                "example": {
+                  "collections": [
+                    {
+                      "id": "0193a1b2-7c4d-7e8f-9a0b-3c2d3e4f5a6b",
+                      "handle": "summer-sale",
+                      "title": "Summer sale",
+                      "kind": "manual"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/collections/{handle}": {
+      "get": {
+        "operationId": "getCollection",
+        "summary": "Get a collection",
+        "description": "One collection by handle. List its products with `GET /products?collection=`.",
+        "parameters": [
+          {
+            "name": "handle",
+            "in": "path",
+            "required": true,
+            "description": "The collection handle, such as summer-sale.",
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "description": "The locale of the texts, one the shop has, such as \"sv\". Texts with no translation come in the primary language.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Browsers may keep the answer a minute.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionReply"
+                },
+                "example": {
+                  "collection": {
+                    "id": "0193a1b2-7c4d-7e8f-9a0b-3c2d3e4f5a6b",
+                    "handle": "summer-sale",
+                    "title": "Summer sale",
+                    "kind": "manual",
+                    "descriptionHtml": "<p>Light clothes for warm days.</p>",
+                    "seoTitle": null,
+                    "seoDescription": null,
+                    "fields": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "When no collection has the handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogError"
+                },
+                "example": {
+                  "error": "Not found"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "operationId": "listCategories",
+        "summary": "List categories",
+        "description": "The categories of the listed products in the market and locale, to filter `GET /products` by.",
+        "parameters": [
+          {
+            "name": "storeGroupId",
+            "in": "query",
+            "required": true,
+            "description": "The store group of the market, as set on the Store setup page.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,50}$"
+            }
+          },
+          {
+            "name": "countryCode",
+            "in": "query",
+            "required": true,
+            "description": "The country of the market, ISO 3166-1 alpha-2 in upper case, such as \"SE\".",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": true,
+            "description": "The locale of the texts, one the shop has, such as \"sv\". Texts with no translation come in the primary language.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Browsers may keep the answer a minute.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryListReply"
+                },
+                "example": {
+                  "categories": [
+                    {
+                      "id": "aa-1-13",
+                      "name": "Shirts & Tops"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CatalogImage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The image id. Variants and option values point to it."
+          },
+          "width": {
+            "description": "The original width in pixels. Null when not known.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "height": {
+            "description": "The original height in pixels. Null when not known.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "alt": {
+            "description": "Alt text, set as \"Alt text\" on the image on the product page. In the asked locale; when it has no translation, the text in the primary language. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "widths": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The widths in pixels the image is resized to, smallest first. Each has a URL in `urls`."
+          },
+          "urls": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "An absolute URL per width in `widths`, keyed by the width as a string, such as \"640\". For `srcset`."
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height",
+          "alt",
+          "widths",
+          "urls"
+        ],
+        "description": "A product image, ready to show. Images still processing or failed are left out."
+      },
+      "CatalogPrice": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "description": "The price to pay, in minor units of the market's currency (4990 is 49.90). The \"Sale price\"."
+          },
+          "compareAt": {
+            "description": "The \"Regular price\" in minor units, only when it is above `amount` (the variant is on sale); null otherwise.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reference": {
+            "description": "The \"Reference price\" in minor units, such as the lowest price of the last 30 days to show beside a sale; null when not set.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "amount",
+          "compareAt",
+          "reference"
+        ],
+        "description": "A variant's price in the market, set on the variant panel of the product page."
+      },
+      "CatalogMarket": {
+        "type": "object",
+        "properties": {
+          "storeGroupId": {
+            "type": "string",
+            "description": "The store group of the market, as asked."
+          },
+          "countryCode": {
+            "type": "string",
+            "description": "The country of the market, ISO 3166-1 alpha-2, as asked."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency of every price, ISO 4217, such as \"SEK\"."
+          },
+          "taxIncluded": {
+            "type": "boolean",
+            "description": "Whether prices include tax. Set per market on the Store setup page."
+          }
+        },
+        "required": [
+          "storeGroupId",
+          "countryCode",
+          "currency",
+          "taxIncluded"
+        ],
+        "description": "The market of the prices and stock, as asked."
+      },
+      "CatalogOptionRole": {
+        "type": "string",
+        "x-extensible-enum": [
+          "color",
+          "size",
+          "material",
+          "pattern"
+        ]
+      },
+      "CatalogOptionValue": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The value as variants hold it in `options`, in the primary language."
+          },
+          "label": {
+            "type": "string",
+            "description": "The value to show. In the asked locale; when it has no translation, the text in the primary language."
+          },
+          "swatchHex": {
+            "description": "A colour to show for the value, such as \"#1a2b3c\". Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "swatchImageId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The id of an image in `images` to show for the value. Null when not set or not ready."
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "swatchHex",
+          "swatchImageId"
+        ],
+        "description": "One value of an option."
+      },
+      "CatalogOption": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The option name, set as \"Option name\" on the product page. In the asked locale; when it has no translation, the text in the primary language."
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogOptionRole"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the option is, set as \"Kind\" on the product page; for picking a colour or size picker. Null when not set. More values may come: treat one you do not know as null."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogOptionValue"
+            },
+            "description": "The values, in the order the merchant set."
+          }
+        },
+        "required": [
+          "name",
+          "role",
+          "values"
+        ],
+        "description": "A product option, such as size. A product has at most 3."
+      },
+      "CatalogVariant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The variant id."
+          },
+          "position": {
+            "type": "integer",
+            "description": "The order of the variant on the product, ascending. May have gaps."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The variant's option values, one per option in `options` and in that order (each a `value`)."
+          },
+          "sku": {
+            "description": "The \"SKU\" on the variant panel. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "barcode": {
+            "description": "The \"Barcode\" on the variant panel, such as a GTIN. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The id of the variant's image in `images`. Null when not set or not ready."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogPrice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The price in the market. Null when the variant has no price there: it can not be sold there."
+          },
+          "inStock": {
+            "type": "boolean",
+            "description": "Whether it has stock in the market's inventories, or is set to keep selling when out of stock. Says nothing about price: a variant can be in stock with a null `price`. Exact stock is not shown."
+          },
+          "fields": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Custom fields marked \"Show on the storefront\" on the Custom fields page that have a value, keyed `namespace.key`. The value is as its field type stores it; text fields are in the asked locale when translated. Empty when none."
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "options",
+          "sku",
+          "barcode",
+          "imageId",
+          "price",
+          "inStock",
+          "fields"
+        ],
+        "description": "A variant: one buyable combination of option values."
+      },
+      "CatalogCategory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id in the Shopify product taxonomy, such as \"aa-1-13\"."
+          },
+          "name": {
+            "type": "string",
+            "description": "The category name, in English."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "description": "A product category, set as \"Category\" on the product page."
+      },
+      "CatalogCollectionRef": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The collection id."
+          },
+          "handle": {
+            "type": "string",
+            "description": "The collection handle, for `GET /collections/:handle`."
+          }
+        },
+        "required": [
+          "id",
+          "handle"
+        ],
+        "description": "A collection the product is in."
+      },
+      "CatalogProduct": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "number",
+            "const": 1,
+            "description": "The reply format. Goes up only with a change a reader must know."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The product id."
+          },
+          "handle": {
+            "type": "string",
+            "description": "The product handle, for its URL. Set as \"Handle\" on the product page."
+          },
+          "listed": {
+            "type": "boolean",
+            "description": "True for an active product. False for an unlisted one: found by handle, but left out of lists. Set as the status on the product page."
+          },
+          "locale": {
+            "type": "string",
+            "description": "The locale of the texts, as asked."
+          },
+          "market": {
+            "$ref": "#/components/schemas/CatalogMarket"
+          },
+          "title": {
+            "type": "string",
+            "description": "The \"Title\" on the product page. In the asked locale; when it has no translation, the text in the primary language."
+          },
+          "descriptionHtml": {
+            "description": "The \"Description\" on the product page, as HTML. In the asked locale; when it has no translation, the text in the primary language. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seoTitle": {
+            "description": "The \"Search engine title\" on the product page. In the asked locale; when it has no translation, the text in the primary language. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seoDescription": {
+            "description": "The \"Search engine description\" on the product page. In the asked locale; when it has no translation, the text in the primary language. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "availabilityText": {
+            "description": "A text about when the product can be had. In the asked locale; when it has no translation, the text in the primary language. Null when not set; no page sets it yet.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vendor": {
+            "description": "The \"Vendor\" on the product page. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "productType": {
+            "description": "The \"Product type\" on the product page. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The \"Tags\" on the product page. Empty when none."
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "new",
+              "refurbished",
+              "used"
+            ],
+            "description": "The \"Condition\" on the product page."
+          },
+          "availableAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the product can be bought, set as \"Available from\" on the product page. Null when not set."
+          },
+          "preorderUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Until when the product is sold as a pre-order, set as \"Pre-order until\" on the product page. Null when not set."
+          },
+          "safetyInfo": {
+            "description": "Product safety information. Null when not set; no page sets it yet.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogCategory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The category, set as \"Category\" on the product page. Null when not set."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogOption"
+            },
+            "description": "The options, in order. Empty when none."
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogImage"
+            },
+            "description": "The ready images, in the order of the product page. The first is the main image. Empty when none."
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogVariant"
+            },
+            "description": "Every variant, by position."
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCollectionRef"
+            },
+            "description": "The collections the product is in, by id. Empty when none."
+          },
+          "fields": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Custom fields marked \"Show on the storefront\" on the Custom fields page that have a value, keyed `namespace.key`. The value is as its field type stores it; text fields are in the asked locale when translated. Empty when none."
+          }
+        },
+        "required": [
+          "format",
+          "id",
+          "handle",
+          "listed",
+          "locale",
+          "market",
+          "title",
+          "descriptionHtml",
+          "seoTitle",
+          "seoDescription",
+          "availabilityText",
+          "vendor",
+          "productType",
+          "tags",
+          "condition",
+          "availableAt",
+          "preorderUntil",
+          "safetyInfo",
+          "category",
+          "options",
+          "images",
+          "variants",
+          "collections",
+          "fields"
+        ],
+        "description": "A product in one market and locale."
+      },
+      "CatalogCardPrice": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "description": "The currency, ISO 4217."
+          },
+          "min": {
+            "type": "integer",
+            "description": "The lowest `amount` over the variants with a price, in minor units."
+          },
+          "max": {
+            "type": "integer",
+            "description": "The highest `amount` over the variants with a price, in minor units."
+          },
+          "compareAtMax": {
+            "description": "The highest `compareAt` over the variants, in minor units. Null when no variant is on sale.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "min",
+          "max",
+          "compareAtMax"
+        ],
+        "description": "The price range of the variants in the market."
+      },
+      "CatalogCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The product id."
+          },
+          "handle": {
+            "type": "string",
+            "description": "The product handle, for `GET /products/:handle`."
+          },
+          "title": {
+            "type": "string",
+            "description": "The product title. In the asked locale; when it has no translation, the text in the primary language."
+          },
+          "vendor": {
+            "description": "The vendor. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "productType": {
+            "description": "The product type. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogImage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The main image. Null when the product has none ready."
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogCardPrice"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The price range. Null when no variant has a price in the market."
+          },
+          "inStock": {
+            "type": "boolean",
+            "description": "Whether any variant is in stock, as the variant's `inStock`, with a price or not."
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "title",
+          "vendor",
+          "productType",
+          "image",
+          "price",
+          "inStock"
+        ],
+        "description": "A product as a list shows it."
+      },
+      "CatalogCollectionSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The collection id."
+          },
+          "handle": {
+            "type": "string",
+            "description": "The collection handle, for its URL."
+          },
+          "title": {
+            "type": "string",
+            "description": "The \"Title\" on the collection page. In the asked locale; when it has no translation, the text in the primary language."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "tag"
+            ],
+            "description": "\"manual\": products in the order the merchant set. \"tag\": every product with the tag, newest first."
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "title",
+          "kind"
+        ],
+        "description": "A collection as a list shows it."
+      },
+      "CatalogCollection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The collection id."
+          },
+          "handle": {
+            "type": "string",
+            "description": "The collection handle, for its URL."
+          },
+          "title": {
+            "type": "string",
+            "description": "The \"Title\" on the collection page. In the asked locale; when it has no translation, the text in the primary language."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "tag"
+            ],
+            "description": "\"manual\": products in the order the merchant set. \"tag\": every product with the tag, newest first."
+          },
+          "descriptionHtml": {
+            "description": "The \"Description\" on the collection page, as HTML. In the asked locale; when it has no translation, the text in the primary language. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seoTitle": {
+            "description": "The \"Search engine title\" on the collection page. In the asked locale; when it has no translation, the text in the primary language. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seoDescription": {
+            "description": "The \"Search engine description\" on the collection page. In the asked locale; when it has no translation, the text in the primary language. Null when not set.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fields": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "Custom fields marked \"Show on the storefront\" on the Custom fields page that have a value, keyed `namespace.key`. The value is as its field type stores it; text fields are in the asked locale when translated. Empty when none."
+          }
+        },
+        "required": [
+          "id",
+          "handle",
+          "title",
+          "kind",
+          "descriptionHtml",
+          "seoTitle",
+          "seoDescription",
+          "fields"
+        ],
+        "description": "A collection, set on the Collections page."
+      },
+      "ProductReply": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/CatalogProduct"
+          }
+        },
+        "required": [
+          "product"
+        ],
+        "description": "The body of `GET /products/:handle`."
+      },
+      "ProductListReply": {
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCard"
+            },
+            "description": "One page of listed products."
+          },
+          "next": {
+            "description": "Send as `after` for the next page. Null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "products",
+          "next"
+        ],
+        "description": "The body of `GET /products`."
+      },
+      "CollectionListReply": {
+        "type": "object",
+        "properties": {
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCollectionSummary"
+            },
+            "description": "One page of collections, newest first."
+          },
+          "next": {
+            "description": "Send as `after` for the next page. Null on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "collections",
+          "next"
+        ],
+        "description": "The body of `GET /collections`."
+      },
+      "CollectionReply": {
+        "type": "object",
+        "properties": {
+          "collection": {
+            "$ref": "#/components/schemas/CatalogCollection"
+          }
+        },
+        "required": [
+          "collection"
+        ],
+        "description": "The body of `GET /collections/:handle`."
+      },
+      "CategoryListReply": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogCategory"
+            },
+            "description": "The categories of the listed products in the market and locale, by name."
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "description": "The body of `GET /categories`."
+      },
+      "CatalogError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "What went wrong, in English."
+          },
+          "fields": {
+            "description": "Only on 400 \"Invalid query\": the first message per query parameter that was refused.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "description": "The body of every refusal the API answers itself: 400, 401, 404 on a known route, 405 and 429. Other answers (an unknown path, a server error, a preflight) may have no JSON body."
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "A query parameter is missing or refused, or `after` is not a `next`.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            },
+            "example": {
+              "error": "Invalid query",
+              "fields": {
+                "countryCode": "Use a country code, like SE."
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "The storefront key is missing or wrong, or the merchant has none. Same answer for an unknown merchant.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            },
+            "example": {
+              "error": "Missing or wrong storefront key"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Too many requests for the merchant this minute.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CatalogError"
+            },
+            "example": {
+              "error": "Too many requests"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds to wait.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "Something failed on our side. No JSON body.",
+        "content": {
+          "text/plain": {}
+        }
+      }
+    },
+    "securitySchemes": {
+      "storefrontKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-storefront-key",
+        "description": "The merchant's storefront key."
+      }
+    }
+  }
+}

@@ -1,2 +1,4 @@
 pnpm-lock.yaml
 .next/
+catalog-api/openapi.json
+src/lib/catalog-openapi.ts
