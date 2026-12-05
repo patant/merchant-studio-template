@@ -41,6 +41,8 @@ pnpm dev            # http://localhost:3000
 
 Against a Merchant Studio API on your own machine, which uses port 3000 itself, run `pnpm dev -p 3001` and set
 `CATALOG_URL=http://localhost:3000`.
+In Merchant Studio's agent VM running in Docker on your machine, the API is
+`CATALOG_URL=http://host.docker.internal:3000`.
 
 To see products, the merchant needs a storefront key (Store page), products with prices in the chosen store group
 and country, and a finished catalog build.
