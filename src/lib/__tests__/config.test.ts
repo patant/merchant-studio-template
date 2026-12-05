@@ -16,8 +16,11 @@ describe('parseConfig', () => {
     expect(parseConfig(good).CATALOG_URL).toBe('https://studio.example.com')
   })
 
-  it('takes http on localhost', () => {
-    expect(parseConfig({ ...good, CATALOG_URL: 'http://localhost:3000' }).CATALOG_URL).toBe('http://localhost:3000')
+  it.each([
+    { name: 'localhost', url: 'http://localhost:3000' },
+    { name: 'host.docker.internal', url: 'http://host.docker.internal:3000' },
+  ])('takes http on $name', ({ url }) => {
+    expect(parseConfig({ ...good, CATALOG_URL: url }).CATALOG_URL).toBe(url)
   })
 
   it.each([
